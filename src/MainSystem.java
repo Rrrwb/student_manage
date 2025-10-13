@@ -1,14 +1,60 @@
+import entity.Score;
+import entity.Student;
+import gui.MainFrame;
+import service.FileManager;
+import service.ScoreAnalysis;
+import service.ScoreManager;
+import service.StudentManager;
+import utils.*;
+
+import javax.swing.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 import java.util.Map;
-import java.time.LocalDate;
 
 public class MainSystem {
     private static final ScoreManager scoreManager = new ScoreManager();
     private static final StudentManager studentManager = new StudentManager();
     private static final FileManager fileManager = new FileManager();
-    private static final Scanner scanner = new Scanner(System.in);
+    private static final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
+    private static final ScannerUtil scannerUtil = new ScannerUtil(scoreManager, studentManager);
 
     public static void main(String[] args) {
+        // 设置Swing的外观
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        // 启动模式选择
+        String[] options = {"图形界面", "命令行界面"};
+        int choice = JOptionPane.showOptionDialog(
+                null,
+                "请选择启动模式",
+                "学生管理系统",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                options,
+                options[0]);
+        
+        if (choice == 0) {
+            // 图形界面模式
+            SwingUtilities.invokeLater(() -> {
+                MainFrame mainFrame = new MainFrame(scoreManager, studentManager, fileManager);
+                mainFrame.setVisible(true);
+            });
+        } else {
+            // 命令行模式
+            runConsoleMode();
+        }
+    }
+    
+    /**
+     * 运行命令行模式
+     */
+    private static void runConsoleMode() {
         while (true) {
             showMainMenu();
             String choice = scanner.nextLine();
@@ -55,15 +101,15 @@ public class MainSystem {
         String input = scanner.nextLine();
         switch (input) {
             case "1":
-                addStudentWithValidation();
+                scannerUtil.addStudentWithValidation();
                 break;
             case "2":
                 System.out.print("请输入要删除的学号：");
                 String delId = scanner.nextLine();
-                studentManager.deletStudent(delId);
+                studentManager.deleteStudent(delId);
                 break;
             case "3":
-                updateStudentWithValidation();
+                scannerUtil.updateStudentWithValidation();
                 break;
             case "4":
                 System.out.print("请输入要查询的学号：");
@@ -92,10 +138,10 @@ public class MainSystem {
         String input = scanner.nextLine();
         switch (input) {
             case "1":
-                addScoreWithValidation();
+                scannerUtil.addScoreWithValidation();
                 break;
             case "2":
-                updateScoreWithValidation();
+                scannerUtil.updateScoreWithValidation();
                 break;
             case "3":
                 System.out.print("请输入要删除成绩的学号：");
@@ -180,343 +226,4 @@ public class MainSystem {
         }
     }
 
-    /**
-     * 带验证的添加学生方法
-     */
-    private static void addStudentWithValidation() {
-        String studentId = getValidStudentId(true);
-        if (studentId == null) return;
-
-        String name = getValidName();
-        if (name == null) return;
-
-        int age = getValidAge();
-        if (age == -1) return;
-
-        String major = getValidMajor();
-        if (major == null) return;
-
-        LocalDate enrollDate = getValidDate();
-        if (enrollDate == null) return;
-
-        Student newStudent = new Student(studentId, name, age, major, enrollDate);
-        studentManager.addStudent(newStudent);
-    }
-
-    /**
-     * 获取有效的学号
-     *
-     * @param checkDuplicate 是否检查重复
-     * @return 有效的学号，如果验证失败返回null
-     */
-    private static String getValidStudentId(boolean checkDuplicate) {
-        while (true) {
-            System.out.print("请输入学号：");
-            String studentId = scanner.nextLine();
-
-            String errorMsg;
-            if (checkDuplicate) {
-                errorMsg = ValidationUtil.validateStudentId(studentId, studentManager.getStudentMap());
-            } else {
-                errorMsg = ValidationUtil.validateStudentIdExists(studentId, studentManager.getStudentMap());
-            }
-
-            if (errorMsg == null) {
-                return studentId.trim();
-            } else {
-                System.out.println("错误：" + errorMsg);
-                System.out.print("是否重新输入？(y/n)：");
-                if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                    return null;
-                }
-            }
-        }
-    }
-
-    /**
-     * 获取有效的姓名
-     *
-     * @return 有效的姓名，如果验证失败返回null
-     */
-    private static String getValidName() {
-        while (true) {
-            System.out.print("请输入姓名：");
-            String name = scanner.nextLine();
-
-            String errorMsg = ValidationUtil.validateName(name);
-            if (errorMsg == null) {
-                return name.trim();
-            } else {
-                System.out.println("错误：" + errorMsg);
-                System.out.print("是否重新输入？(y/n)：");
-                if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                    return null;
-                }
-            }
-        }
-    }
-
-    /**
-     * 获取有效的年龄
-     *
-     * @return 有效的年龄，如果验证失败返回-1
-     */
-    private static int getValidAge() {
-        while (true) {
-            System.out.print("请输入年龄：");
-            String ageInput = scanner.nextLine();
-
-            try {
-                int age = Integer.parseInt(ageInput);
-                String errorMsg = ValidationUtil.validateAge(age);
-                if (errorMsg == null) {
-                    return age;
-                } else {
-                    System.out.println("错误：" + errorMsg);
-                }
-            } catch (NumberFormatException e) {
-                System.out.println("错误：年龄必须是整数");
-            }
-
-            System.out.print("是否重新输入？(y/n)：");
-            if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                return -1;
-            }
-        }
-    }
-
-    /**
-     * 获取有效的专业
-     *
-     * @return 有效的专业，如果验证失败返回null
-     */
-    private static String getValidMajor() {
-        while (true) {
-            System.out.print("请输入专业：");
-            String major = scanner.nextLine();
-
-            String errorMsg = ValidationUtil.validateMajor(major);
-            if (errorMsg == null) {
-                return major.trim();
-            } else {
-                System.out.println("错误：" + errorMsg);
-                System.out.print("是否重新输入？(y/n)：");
-                if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                    return null;
-                }
-            }
-        }
-    }
-
-    /**
-     * 获取有效的日期
-     *
-     * @return 有效的日期，如果验证失败返回null
-     */
-    private static LocalDate getValidDate() {
-        while (true) {
-            try {
-                System.out.print("请输入入学年份(如2021)：");
-                int year = Integer.parseInt(scanner.nextLine());
-                System.out.print("请输入入学月份(如9)：");
-                int month = Integer.parseInt(scanner.nextLine());
-                System.out.print("请输入入学日期(如1)：");
-                int day = Integer.parseInt(scanner.nextLine());
-
-                String errorMsg = ValidationUtil.validateDate(year, month, day);
-                if (errorMsg == null) {
-                    return LocalDate.of(year, month, day);
-                } else {
-                    System.out.println("错误：" + errorMsg);
-                }
-            } catch (NumberFormatException e) {
-                System.out.println("错误：请输入有效的数字");
-            }
-
-            System.out.print("是否重新输入？(y/n)：");
-            if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                return null;
-            }
-        }
-    }
-
-    /**
-     * 带验证的成绩录入方法
-     */
-    private static void addScoreWithValidation() {
-        String studentId = getValidStudentId(false); // 检查学生是否存在
-        if (studentId == null) return;
-
-        // 检查是否已存在成绩
-        String duplicateError = ValidationUtil.validateScoreNotExists(studentId, scoreManager.getScores());
-        if (duplicateError != null) {
-            System.out.println("错误：" + duplicateError);
-            return;
-        }
-
-        double chinese = getValidScore("语文");
-        if (chinese == -1) return;
-
-        double math = getValidScore("数学");
-        if (math == -1) return;
-
-        double english = getValidScore("英语");
-        if (english == -1) return;
-
-        Score newScore = new Score(studentId, chinese, math, english);
-        scoreManager.addScore(newScore);
-    }
-
-    /**
-     * 获取有效的成绩
-     *
-     * @param subjectName 科目名称
-     * @return 有效的成绩，如果验证失败返回-1
-     */
-    private static double getValidScore(String subjectName) {
-        while (true) {
-            System.out.print("请输入" + subjectName + "成绩：");
-            String scoreInput = scanner.nextLine();
-
-            try {
-                double score = Double.parseDouble(scoreInput);
-                String errorMsg = ValidationUtil.validateScore(score, subjectName);
-                if (errorMsg == null) {
-                    return score;
-                } else {
-                    System.out.println("错误：" + errorMsg);
-                }
-            } catch (NumberFormatException e) {
-                System.out.println("错误：成绩必须是数字");
-            }
-
-            System.out.print("是否重新输入？(y/n)：");
-            if (!scanner.nextLine().toLowerCase().startsWith("y")) {
-                return -1;
-            }
-        }
-    }
-
-    /**
-     * 带验证的修改学生信息方法
-     */
-    private static void updateStudentWithValidation() {
-        System.out.print("请输入要修改的学号：");
-        String studentId = scanner.nextLine();
-
-        // 检查学生是否存在
-        if (!studentManager.getStudentMap().containsKey(studentId)) {
-            System.out.println("错误：学号不存在");
-            return;
-        }
-
-        String name = getValidName();
-        if (name == null) return;
-
-        int age = getValidAge();
-        if (age == -1) return;
-
-        String major = getValidMajor();
-        if (major == null) return;
-
-        LocalDate enrollDate = getValidDate();
-        if (enrollDate == null) return;
-
-        Student updStudent = new Student(studentId, name, age, major, enrollDate);
-        studentManager.updateStudent(updStudent);
-    }
-
-    /**
-     * 带验证的修改成绩方法
-     */
-    private static void updateScoreWithValidation() {
-        System.out.print("请输入要修改成绩的学号：");
-        String studentId = scanner.nextLine();
-
-        // 检查学生是否存在
-        if (!studentManager.getStudentMap().containsKey(studentId)) {
-            System.out.println("错误：学号不存在");
-            return;
-        }
-
-        // 检查成绩是否存在
-        if (!scoreManager.getScores().containsKey(studentId)) {
-            System.out.println("错误：该学生没有成绩记录");
-            return;
-        }
-
-        double chinese = getValidScore("语文");
-        if (chinese == -1) return;
-
-        double math = getValidScore("数学");
-        if (math == -1) return;
-
-        double english = getValidScore("英语");
-        if (english == -1) return;
-
-        Score updScore = new Score(studentId, chinese, math, english);
-        scoreManager.updateScore(updScore);
-    }
 }
-
-
-
-
-
-/*
-StudentManager studentMap = new StudentManager();
-Student a = new Student("1", "张三", 20, "软件工程", LocalDate.of(2021, 9,2));
-Score a_grade=new Score("1",70,90,100);
-        System.out.println(a);
-        System.out.println(a_grade);
-Student b = new Student("2", "李四", 20, "软件工程", LocalDate.of(2021, 9, 1));
-Score b_grade =new Score("2",40,56.6,20.56);
-        System.out.println(b);
-        System.out.println(b_grade);
-Student c=new Student("2","ad",18,"jisuanji",LocalDate.of(2021,9,12));
-Score c_grade =new Score("2",50,26.6,32.56);
-        studentMap.addStudent(a);
-        studentMap.addStudent(b);
-        studentMap.updateStudent(c);
-        System.out.println(studentMap.getStudentMap().values());
-        //studentMap.deletStudent(a.getStudentID());
-        System.out.println(studentMap.getStudentMap().values());
-
-
-//查询学生
-Student student =studentMap.getStudentById(c.getStudentID());
-        if (student != null) {
-        System.out.print("查询结果：");
-            System.out.println(student);
-        }
-
-
-//成绩测试
-
-ScoreManager scores=new ScoreManager();
-        scores.addScore(b_grade);
-        scores.addScore(a_grade);
-//scores.deleteScore(b_grade.getStudentId());
-        scores.updateScore(c_grade);
-        System.out.println(scores.getScores().values());
-
-Score score=scores.getScoreById(a_grade.getStudentId());
-        if (score != null) {
-        System.out.print("查询结果：");
-            System.out.println(score);
-        }
-
-ScoreAnalysis scoresAna=new ScoreAnalysis(scores.getScores());
-        System.out.println(scoresAna.averageChinese());
-        System.out.println(scoresAna.averageMath());
-        System.out.println(scoresAna.averageEnglish());
-
-        scoresAna.printScoresRanking(studentMap);
-        scoresAna.analyzeScoreDistribution(studentMap);
-
-
-
-//
-
-
-    }*/

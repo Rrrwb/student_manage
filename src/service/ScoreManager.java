@@ -1,4 +1,6 @@
-import org.jetbrains.annotations.NotNull;
+package service;
+
+import entity.Score;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -16,13 +18,13 @@ public class ScoreManager {
 
     @Override
     public String toString() {
-        return "ScoreManager{" +
+        return "service.ScoreManager{" +
                 "scores=" + scores +
                 '}';
     }
 
     //添加成绩
-    public boolean addScore(@NotNull Score score){
+    public boolean addScore(Score score){
         if(scores.containsKey(score.getStudentId())){
             System.out.println("成绩已经存在，添加失败");
             return false;

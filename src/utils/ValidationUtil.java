@@ -1,3 +1,8 @@
+package utils;
+
+import entity.Score;
+import entity.Student;
+
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -31,7 +36,7 @@ public class ValidationUtil {
             return "学号已存在，不能重复";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -55,7 +60,7 @@ public class ValidationUtil {
             return "学号不存在，请先添加该学生信息";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -74,7 +79,7 @@ public class ValidationUtil {
             return "姓名长度必须在2-20个字符之间";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -87,7 +92,7 @@ public class ValidationUtil {
             return "年龄必须在16-30之间";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -106,7 +111,7 @@ public class ValidationUtil {
             return "专业名称不能超过50个字符";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -120,7 +125,7 @@ public class ValidationUtil {
             return subjectName + "成绩必须在0-100之间";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**
@@ -134,7 +139,7 @@ public class ValidationUtil {
             return "该学生的成绩已存在，不能重复录入";
         }
         
-        return null; // 验证通过
+        return null;
     }
     
     /**

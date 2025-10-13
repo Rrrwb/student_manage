@@ -1,4 +1,7 @@
+package entity;
+
 import java.time.LocalDate;
+import java.time.Period;
 
 //学生类
 public class Student {
@@ -51,8 +54,39 @@ public class Student {
     public void setEnrollDate(LocalDate enrollDate) {
         this.enrollDate = enrollDate;
     }
+    
+    /**
+     * 获取学制（根据入学日期计算）
+     */
+    public int getStudyYears() {
+        if (enrollDate != null) {
+            LocalDate now = LocalDate.now();
+            return Period.between(enrollDate, now).getYears();
+        }
+        return 0;
+    }
+    
+    /**
+     * 获取年级（根据入学日期计算）
+     */
+    public String getGrade() {
+        if (enrollDate != null) {
+            int year = enrollDate.getYear();
+            int nowYear = LocalDate.now().getYear();
+            int grade = nowYear - year + 1;
+            if (grade <= 4) {
+                switch (grade) {
+                    case 1: return "大一";
+                    case 2: return "大二";
+                    case 3: return "大三";
+                    case 4: return "大四";
+                    default: return "其他";
+                }
+            }
+        }
+        return "未知";
+    }
 
-    //重写tostring方法输出
     @Override
     public String toString() {
         return "{" +
@@ -61,6 +95,7 @@ public class Student {
                 ", 年龄=" + age +
                 ", 专业='" + major + '\'' +
                 ", 入学日期=" + enrollDate +
+                ", 年级='" + getGrade() + '\'' +
                 '}';
     }
 }
