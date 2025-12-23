@@ -1,36 +1,51 @@
 package gui;
 
-import entity.Score;
-import entity.Student;
-import service.FileManager;
+import service.ExcelManager;
 import service.ScoreManager;
 import service.StudentManager;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Map;
 
 /**
  * 数据管理面板
  */
 public class DataPanel extends JPanel {
-    private final FileManager fileManager;
     private final ScoreManager scoreManager;
     private final StudentManager studentManager;
+    private final ExcelManager excelManager; // 添加 Excel 管理器
+    
+    // 引用其他面板以在导入数据后刷新它们
+    private ScorePanel scorePanel;
+    private StudentPanel studentPanel;
+    private StatisticsPanel statisticsPanel;
     
     // UI组件
-    private JButton saveStudentButton, saveScoreButton;
-    private JButton loadStudentButton, loadScoreButton;
-    private JButton backupButton;
+    private JButton exportStudentButton, exportScoreButton;
+    private JButton importStudentExcelButton, importScoreExcelButton;
     private JTextArea logArea;
     
     /**
      * 构造函数
      */
-    public DataPanel(FileManager fileManager, ScoreManager scoreManager, StudentManager studentManager) {
-        this.fileManager = fileManager;
+    public DataPanel(ExcelManager excelManager, ScoreManager scoreManager, StudentManager studentManager) {
         this.scoreManager = scoreManager;
         this.studentManager = studentManager;
+        this.excelManager = excelManager;
+        initUI();
+    }
+    
+    /**
+     * 带有其他面板引用的构造函数，用于刷新功能
+     */
+    public DataPanel(ExcelManager excelManager, ScoreManager scoreManager, StudentManager studentManager, 
+                     ScorePanel scorePanel, StudentPanel studentPanel, StatisticsPanel statisticsPanel) {
+        this.scoreManager = scoreManager;
+        this.studentManager = studentManager;
+        this.scorePanel = scorePanel;
+        this.studentPanel = studentPanel;
+        this.statisticsPanel = statisticsPanel;
+        this.excelManager = excelManager;
         initUI();
     }
     
@@ -60,27 +75,24 @@ public class DataPanel extends JPanel {
         panel.setBorder(BorderFactory.createTitledBorder("数据操作"));
         
         // 创建按钮
-        saveStudentButton = new JButton("保存学生数据");
-        saveScoreButton = new JButton("保存成绩数据");
-        loadStudentButton = new JButton("加载学生数据");
-        loadScoreButton = new JButton("加载成绩数据");
-        backupButton = new JButton("备份所有数据");
+        exportStudentButton = new JButton("导出学生到Excel");
+        exportScoreButton = new JButton("导出成绩到Excel");
+        importStudentExcelButton = new JButton("从Excel导入学生");
+        importScoreExcelButton = new JButton("从Excel导入成绩");
         JButton clearLogButton = new JButton("清空日志");
         
         // 添加按钮事件
-        saveStudentButton.addActionListener(e -> saveStudentData());
-        saveScoreButton.addActionListener(e -> saveScoreData());
-        loadStudentButton.addActionListener(e -> loadStudentData());
-        loadScoreButton.addActionListener(e -> loadScoreData());
-        backupButton.addActionListener(e -> backupData());
+        exportStudentButton.addActionListener(e -> exportStudentsToExcel());
+        exportScoreButton.addActionListener(e -> exportScoresToExcel());
+        importStudentExcelButton.addActionListener(e -> importStudentFromExcel());
+        importScoreExcelButton.addActionListener(e -> importScoreFromExcel());
         clearLogButton.addActionListener(e -> logArea.setText(""));
         
         // 添加按钮到面板
-        panel.add(saveStudentButton);
-        panel.add(saveScoreButton);
-        panel.add(loadStudentButton);
-        panel.add(loadScoreButton);
-        panel.add(backupButton);
+        panel.add(exportStudentButton);
+        panel.add(exportScoreButton);
+        panel.add(importStudentExcelButton);
+        panel.add(importScoreExcelButton);
         panel.add(clearLogButton);
         
         return panel;
@@ -108,105 +120,125 @@ public class DataPanel extends JPanel {
     }
     
     /**
-     * 保存学生数据
+     * 从 Excel 导入学生数据
      */
-    private void saveStudentData() {
-        try {
-            fileManager.saveStudent(studentManager.getStudentMap());
-            appendLog("学生数据保存成功！");
-        } catch (Exception e) {
-            appendLog("错误: 保存学生数据失败 - " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "保存学生数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-    
-    /**
-     * 保存成绩数据
-     */
-    private void saveScoreData() {
-        try {
-            fileManager.saveScore(scoreManager.getScores());
-            appendLog("成绩数据保存成功！");
-        } catch (Exception e) {
-            appendLog("错误: 保存成绩数据失败 - " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "保存成绩数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-    
-    /**
-     * 加载学生数据
-     */
-    private void loadStudentData() {
-        try {
-            Map<String, Student> loadedStudents = fileManager.loadStudents();
-            
-            // 确认是否覆盖现有数据
-            if (!studentManager.getStudentMap().isEmpty()) {
-                int option = JOptionPane.showConfirmDialog(
-                        this,
-                        "加载数据将覆盖现有学生数据，是否继续？",
-                        "确认加载",
-                        JOptionPane.YES_NO_OPTION);
+    private void importStudentFromExcel() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("选择 Excel 文件导入学生数据");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        
+        int userSelection = fileChooser.showOpenDialog(this);
+        
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            String filePath = fileChooser.getSelectedFile().getAbsolutePath();
+            try {
+                int importedCount = excelManager.importStudentsFromExcel(filePath);
+                appendLog("从 Excel 导入学生数据完成，成功导入 " + importedCount + " 条记录。");
                 
-                if (option != JOptionPane.YES_OPTION) {
-                    appendLog("已取消加载学生数据。");
-                    return;
-                }
-            }
-            
-            // 更新数据
-            studentManager.getStudentMap().clear();
-            studentManager.getStudentMap().putAll(loadedStudents);
-            
-            appendLog("学生数据加载成功，共加载 " + loadedStudents.size() + " 条记录。");
-        } catch (Exception e) {
-            appendLog("错误: 加载学生数据失败 - " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "加载学生数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-    
-    /**
-     * 加载成绩数据
-     */
-    private void loadScoreData() {
-        try {
-            Map<String, Score> loadedScores = fileManager.loadScores();
-            
-            // 确认是否覆盖现有数据
-            if (!scoreManager.getScores().isEmpty()) {
-                int option = JOptionPane.showConfirmDialog(
-                        this,
-                        "加载数据将覆盖现有成绩数据，是否继续？",
-                        "确认加载",
-                        JOptionPane.YES_NO_OPTION);
+                // 刷新其他面板以显示最新数据
+                refreshOtherPanels();
                 
-                if (option != JOptionPane.YES_OPTION) {
-                    appendLog("已取消加载成绩数据。");
-                    return;
-                }
+                JOptionPane.showMessageDialog(this, 
+                    "学生数据导入完成，成功导入 " + importedCount + " 条记录。\n其他面板已自动刷新。", 
+                    "导入成功", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                appendLog("错误: 从 Excel 导入学生数据失败 - " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "从 Excel 导入学生数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
             }
-            
-            // 更新数据
-            scoreManager.getScores().clear();
-            scoreManager.getScores().putAll(loadedScores);
-            
-            appendLog("成绩数据加载成功，共加载 " + loadedScores.size() + " 条记录。");
-        } catch (Exception e) {
-            appendLog("错误: 加载成绩数据失败 - " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "加载成绩数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     /**
-     * 备份数据
+     * 从 Excel 导入成绩数据
      */
-    private void backupData() {
-        try {
-            fileManager.saveBackup();
-            appendLog("数据备份成功！");
-        } catch (Exception e) {
-            appendLog("错误: 数据备份失败 - " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "数据备份失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+    private void importScoreFromExcel() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("选择 Excel 文件导入成绩数据");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        
+        int userSelection = fileChooser.showOpenDialog(this);
+        
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            String filePath = fileChooser.getSelectedFile().getAbsolutePath();
+            try {
+                int importedCount = excelManager.importScoresFromExcel(filePath);
+                appendLog("从 Excel 导入成绩数据完成，成功导入 " + importedCount + " 条记录。");
+                
+                // 刷新其他面板以显示最新数据
+                refreshOtherPanels();
+                
+                JOptionPane.showMessageDialog(this, 
+                    "成绩数据导入完成，成功导入 " + importedCount + " 条记录。\n其他面板已自动刷新。", 
+                    "导入成功", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                appendLog("错误: 从 Excel 导入成绩数据失败 - " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "从 Excel 导入成绩数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+    
+    /**
+     * 刷新其他面板以显示最新数据
+     */
+    private void refreshOtherPanels() {
+        if (studentPanel != null) {
+            studentPanel.refreshData();
+        }
+        
+        if (scorePanel != null) {
+            scorePanel.refreshData();
+        }
+        
+        if (statisticsPanel != null) {
+            statisticsPanel.refreshData();
+        }
+    }
+    
+    /**
+     * 导出学生数据到 Excel
+     */
+    private void exportStudentsToExcel() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("导出学生数据到 Excel");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        fileChooser.setSelectedFile(new java.io.File("students_export.xlsx"));
+
+        int userSelection = fileChooser.showSaveDialog(this);
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            String filePath = ensureXlsxSuffix(fileChooser.getSelectedFile().getAbsolutePath());
+            try {
+                excelManager.exportStudentsToExcel(filePath);
+                appendLog("学生数据已导出到: " + filePath);
+                JOptionPane.showMessageDialog(this, "学生数据导出成功！", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                appendLog("错误: 导出学生数据失败 - " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "导出学生数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    /**
+     * 导出成绩数据到 Excel
+     */
+    private void exportScoresToExcel() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("导出成绩数据到 Excel");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        fileChooser.setSelectedFile(new java.io.File("scores_export.xlsx"));
+
+        int userSelection = fileChooser.showSaveDialog(this);
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            String filePath = ensureXlsxSuffix(fileChooser.getSelectedFile().getAbsolutePath());
+            try {
+                excelManager.exportScoresToExcel(filePath);
+                appendLog("成绩数据已导出到: " + filePath);
+                JOptionPane.showMessageDialog(this, "成绩数据导出成功！", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                appendLog("错误: 导出成绩数据失败 - " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "导出成绩数据失败: " + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
     
@@ -217,5 +249,9 @@ public class DataPanel extends JPanel {
         logArea.append(message + "\n");
         // 滚动到最后一行
         logArea.setCaretPosition(logArea.getDocument().getLength());
+    }
+
+    private String ensureXlsxSuffix(String path) {
+        return path.toLowerCase().endsWith(".xlsx") ? path : path + ".xlsx";
     }
 }

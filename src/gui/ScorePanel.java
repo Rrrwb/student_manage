@@ -2,6 +2,7 @@ package gui;
 
 import entity.Score;
 import entity.Student;
+import service.ExcelManager;
 import service.ScoreManager;
 import service.StudentManager;
 
@@ -16,6 +17,7 @@ import java.util.Map;
 public class ScorePanel extends JPanel {
     private final ScoreManager scoreManager;
     private final StudentManager studentManager;
+    private final ExcelManager excelManager;
     
     // UI组件
     private JTable scoreTable;
@@ -26,12 +28,28 @@ public class ScorePanel extends JPanel {
     private JTextField searchField;
     private JButton searchButton, exportButton;
     
+    // 跨面板引用
+    private StudentPanel studentPanel;
+    
     /**
      * 构造函数
      */
-    public ScorePanel(ScoreManager scoreManager, StudentManager studentManager) {
+    public ScorePanel(ScoreManager scoreManager, StudentManager studentManager, ExcelManager excelManager, StudentPanel studentPanel) {
         this.scoreManager = scoreManager;
         this.studentManager = studentManager;
+        this.excelManager = excelManager;
+        this.studentPanel = studentPanel;
+        initUI();
+    }
+    
+    /**
+     * 无StudentPanel引用的构造函数，保持向后兼容
+     */
+    public ScorePanel(ScoreManager scoreManager, StudentManager studentManager, ExcelManager excelManager) {
+        this.scoreManager = scoreManager;
+        this.studentManager = studentManager;
+        this.excelManager = excelManager;
+        this.studentPanel = null;
         initUI();
     }
     
@@ -110,6 +128,9 @@ public class ScorePanel extends JPanel {
         scoreTable = new JTable(tableModel);
         scoreTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         scoreTable.getTableHeader().setReorderingAllowed(false);
+        
+        // 显式设置表头样式，始终清晰可见
+        ThemeManager.styleTableHeader(scoreTable);
         
         // 添加表格选择监听器
         scoreTable.getSelectionModel().addListSelectionListener(e -> {
@@ -403,39 +424,24 @@ public class ScorePanel extends JPanel {
      */
     private void exportScores() {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("导出成绩数据");
-        fileChooser.setSelectedFile(new java.io.File("scores_export.csv"));
+        fileChooser.setDialogTitle("导出成绩数据到 Excel");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        fileChooser.setSelectedFile(new java.io.File("scores_export.xlsx"));
         
         int userSelection = fileChooser.showSaveDialog(this);
         
         if (userSelection == JFileChooser.APPROVE_OPTION) {
-            java.io.File fileToSave = fileChooser.getSelectedFile();
-            try (java.io.PrintWriter writer = new java.io.PrintWriter(fileToSave)) {
-                // 写入表头
-                writer.println("学号,姓名,语文成绩,数学成绩,英语成绩,总成绩");
-                
-                // 获取学生和成绩数据
-                Map<String, Student> students = studentManager.getStudentMap();
-                Map<String, Score> scores = scoreManager.getScores();
-                
-                // 写入数据
-                for (Score score : scores.values()) {
-                    String studentId = score.getStudentId();
-                    String studentName = students.containsKey(studentId) ? students.get(studentId).getName() : "未知";
-                    
-                    writer.printf("%s,%s,%.1f,%.1f,%.1f,%.1f%n",
-                            studentId,
-                            studentName,
-                            score.getChinese(),
-                            score.getMath(),
-                            score.getEnglish(),
-                            score.getTotalScore());
-                }
-                
+            String filePath = ensureXlsxSuffix(fileChooser.getSelectedFile().getAbsolutePath());
+            try {
+                excelManager.exportScoresToExcel(filePath);
                 JOptionPane.showMessageDialog(this, "成绩数据导出成功！", "成功", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
             }
         }
+    }
+
+    private String ensureXlsxSuffix(String path) {
+        return path.toLowerCase().endsWith(".xlsx") ? path : path + ".xlsx";
     }
 }

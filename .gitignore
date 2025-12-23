@@ -25,5 +25,26 @@ bin/
 ### VS Code ###
 .vscode/
 
+### Maven ###
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### Java ###
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+### IDE ###
+.idea/
+*.iws
+*.iml
+*.ipr
+.vs/
+
 ### Mac OS ###
 .DS_Store

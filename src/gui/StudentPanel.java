@@ -1,6 +1,7 @@
 package gui;
 
 import entity.Student;
+import service.ExcelManager;
 import service.StudentManager;
 
 import javax.swing.*;
@@ -9,15 +10,14 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.stream.Collectors;
 
 /**
  * 学生信息管理面板
  */
 public class StudentPanel extends JPanel {
     private final StudentManager studentManager;
+    private final ExcelManager excelManager;
+    private ScorePanel scorePanel; // 添加对ScorePanel的引用
     
     // UI组件
     private JTable studentTable;
@@ -30,9 +30,27 @@ public class StudentPanel extends JPanel {
     /**
      * 构造函数
      */
-    public StudentPanel(StudentManager studentManager) {
+    public StudentPanel(StudentManager studentManager, ExcelManager excelManager) {
         this.studentManager = studentManager;
+        this.excelManager = excelManager;
         initUI();
+    }
+    
+    /**
+     * 带ScorePanel引用的构造函数，用于更新成绩面板中的下拉框
+     */
+    public StudentPanel(StudentManager studentManager, ScorePanel scorePanel, ExcelManager excelManager) {
+        this.studentManager = studentManager;
+        this.scorePanel = scorePanel;
+        this.excelManager = excelManager;
+        initUI();
+    }
+    
+    /**
+     * 设置ScorePanel引用，用于跨面板刷新
+     */
+    public void setScorePanel(ScorePanel scorePanel) {
+        this.scorePanel = scorePanel;
     }
     
     /**
@@ -113,6 +131,9 @@ public class StudentPanel extends JPanel {
         studentTable = new JTable(tableModel);
         studentTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         studentTable.getTableHeader().setReorderingAllowed(false);
+        
+        // 显式设置表头样式，始终清晰可见
+        ThemeManager.styleTableHeader(studentTable);
         
         // 添加表格选择监听器
         studentTable.getSelectionModel().addListSelectionListener(e -> {
@@ -240,6 +261,11 @@ public class StudentPanel extends JPanel {
             // 刷新表格
             refreshData();
             
+            // 如果有ScorePanel引用，也刷新它
+            if (scorePanel != null) {
+                scorePanel.refreshData();
+            }
+            
             // 清空表单
             clearForm();
             
@@ -291,6 +317,11 @@ public class StudentPanel extends JPanel {
             // 刷新表格
             refreshData();
             
+            // 如果有ScorePanel引用，也刷新它
+            if (scorePanel != null) {
+                scorePanel.refreshData();
+            }
+            
             // 清空表单
             clearForm();
             
@@ -322,6 +353,12 @@ public class StudentPanel extends JPanel {
         if (option == JOptionPane.YES_OPTION) {
             studentManager.deleteStudent(id);
             refreshData();
+            
+            // 如果有ScorePanel引用，也刷新它
+            if (scorePanel != null) {
+                scorePanel.refreshData();
+            }
+            
             clearForm();
         }
     }
@@ -392,27 +429,16 @@ public class StudentPanel extends JPanel {
      */
     private void exportStudents() {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("导出学生数据");
-        fileChooser.setSelectedFile(new java.io.File("students_export.csv"));
+        fileChooser.setDialogTitle("导出学生数据到 Excel");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
+        fileChooser.setSelectedFile(new java.io.File("students_export.xlsx"));
         
         int userSelection = fileChooser.showSaveDialog(this);
         
         if (userSelection == JFileChooser.APPROVE_OPTION) {
-            java.io.File fileToSave = fileChooser.getSelectedFile();
-            try (java.io.PrintWriter writer = new java.io.PrintWriter(fileToSave)) {
-                // 写入表头
-                writer.println("学号,姓名,年龄,专业,入学日期");
-                
-                // 写入数据
-                for (Student student : studentManager.getStudentMap().values()) {
-                    writer.printf("%s,%s,%d,%s,%s%n",
-                            student.getStudentID(),
-                            student.getName(),
-                            student.getAge(),
-                            student.getMajor(),
-                            student.getEnrollDate().toString());
-                }
-                
+            String filePath = ensureXlsxSuffix(fileChooser.getSelectedFile().getAbsolutePath());
+            try {
+                excelManager.exportStudentsToExcel(filePath);
                 JOptionPane.showMessageDialog(this, "数据导出成功！", "成功", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
@@ -425,45 +451,28 @@ public class StudentPanel extends JPanel {
      */
     private void importStudents() {
         JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("导入学生数据");
+        fileChooser.setDialogTitle("从 Excel 导入学生数据");
+        fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel 文件 (*.xlsx)", "xlsx"));
         
         int userSelection = fileChooser.showOpenDialog(this);
         
         if (userSelection == JFileChooser.APPROVE_OPTION) {
-            java.io.File fileToOpen = fileChooser.getSelectedFile();
-            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(fileToOpen))) {
-                String line;
-                boolean isFirstLine = true;
-                int importedCount = 0;
-                
-                while ((line = reader.readLine()) != null) {
-                    if (isFirstLine) {
-                        isFirstLine = false;
-                        continue; // 跳过表头
-                    }
-                    
-                    String[] parts = line.split(",");
-                    if (parts.length == 5) {
-                        String id = parts[0].trim();
-                        String name = parts[1].trim();
-                        int age = Integer.parseInt(parts[2].trim());
-                        String major = parts[3].trim();
-                        LocalDate enrollDate = LocalDate.parse(parts[4].trim());
-                        
-                        // 创建学生对象并添加
-                        Student student = new Student(id, name, age, major, enrollDate);
-                        if (!studentManager.getStudentMap().containsKey(id)) {
-                            studentManager.addStudent(student);
-                            importedCount++;
-                        }
-                    }
-                }
-                
+            String filePath = fileChooser.getSelectedFile().getAbsolutePath();
+            try {
+                int imported = excelManager.importStudentsFromExcel(filePath);
+
                 refreshData();
-                JOptionPane.showMessageDialog(this, "成功导入 " + importedCount + " 条学生记录！", "成功", JOptionPane.INFORMATION_MESSAGE);
+                if (scorePanel != null) {
+                    scorePanel.refreshData();
+                }
+                JOptionPane.showMessageDialog(this, "成功导入 " + imported + " 条学生记录！", "成功", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "导入失败：" + e.getMessage(), "错误", JOptionPane.ERROR_MESSAGE);
             }
         }
+    }
+
+    private String ensureXlsxSuffix(String path) {
+        return path.toLowerCase().endsWith(".xlsx") ? path : path + ".xlsx";
     }
 }

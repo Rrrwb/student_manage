@@ -1,11 +1,9 @@
 package gui;
 
-import entity.Score;
-import entity.Student;
-import service.FileManager;
-import service.ScoreAnalysis;
+import service.ExcelManager;
 import service.ScoreManager;
 import service.StudentManager;
+import utils.DbUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,8 +11,6 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
-import javax.swing.border.EmptyBorder;
 
 /**
  * 学生管理系统主窗口
@@ -22,7 +18,7 @@ import javax.swing.border.EmptyBorder;
 public class MainFrame extends JFrame {
     private final ScoreManager scoreManager;
     private final StudentManager studentManager;
-    private final FileManager fileManager;
+    private final ExcelManager excelManager;
     
     // 主面板
     private JPanel mainPanel;
@@ -36,16 +32,16 @@ public class MainFrame extends JFrame {
     
     // 菜单组件
     private JMenuBar menuBar;
-    private JMenu fileMenu, helpMenu, themeMenu; // 添加主题菜单
+    private JMenu helpMenu;
     private JLabel statusLabel; // 状态栏标签
     
     /**
      * 构造函数
      */
-    public MainFrame(ScoreManager scoreManager, StudentManager studentManager, FileManager fileManager) {
+    public MainFrame(ScoreManager scoreManager, StudentManager studentManager, ExcelManager excelManager) {
         this.scoreManager = scoreManager;
         this.studentManager = studentManager;
-        this.fileManager = fileManager;
+        this.excelManager = excelManager;
         
         initUI();
     }
@@ -55,49 +51,43 @@ public class MainFrame extends JFrame {
      */
     private void initUI() {
         // 设置窗口基本属性
-        setTitle("学生管理系统 - v2.0");
+        setTitle("学生管理软件 - v1.0");
         setSize(1000, 700);
-        setLocationRelativeTo(null); // 居中显示
+        // 设置窗口居中显示
+        setLocationRelativeTo(null);
+        // 设置窗口关闭操作，取消默认关闭行为
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         
-        // 设置窗口图标
+        // 设置窗口图标 - 从resources目录加载
         try {
-            // 如果有图标文件，可以在这里设置
-            // setIconImage(new ImageIcon("path/to/icon.png").getImage());
+            // 从类路径根目录加载图标
+            java.net.URL imageURL = MainFrame.class.getClassLoader().getResource("icon.png");
+            if (imageURL != null) {
+                ImageIcon icon = new ImageIcon(imageURL);
+                setIconImage(icon.getImage());
+            } else {
+                System.out.println("图标文件未找到: icon.png");
+            }
         } catch (Exception e) {
-            // 忽略图标设置错误
+            System.out.println("加载窗口图标失败: " + e.getMessage());
         }
         
-        // 设置窗口背景色
-        getContentPane().setBackground(ThemeManager.BACKGROUND_COLOR);
-        
-        // 添加窗口关闭事件
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                int option = JOptionPane.showConfirmDialog(
-                        MainFrame.this,
-                        "是否要退出系统？",
-                        "退出确认",
-                        JOptionPane.YES_NO_OPTION);
-                
-                if (option == JOptionPane.YES_OPTION) {
-                    System.exit(0);
-                }
-            }
-        });
-        
-        // 创建卡片布局的主面板
-        cardLayout = new CardLayout();
-        mainPanel = new JPanel(cardLayout);
-        
-        // 创建各功能面板
-        studentPanel = new StudentPanel(studentManager);
-        scorePanel = new ScorePanel(scoreManager, studentManager);
+        // 初始化各功能面板，传递其他面板的引用以支持跨面板刷新
+        studentPanel = new StudentPanel(studentManager, null, excelManager);
+        scorePanel = new ScorePanel(scoreManager, studentManager, excelManager, studentPanel);
         statisticsPanel = new StatisticsPanel(scoreManager, studentManager);
-        dataPanel = new DataPanel(fileManager, scoreManager, studentManager);
+        // 创建数据面板，传递其他面板的引用以支持刷新功能
+        dataPanel = new DataPanel(excelManager, scoreManager, studentManager, scorePanel, studentPanel, statisticsPanel);
+        
+        // 设置面板间的引用关系
+        studentPanel.setScorePanel(scorePanel);
+        
+        // 重新创建数据面板，确保所有引用都已设置
+        dataPanel = new DataPanel(excelManager, scoreManager, studentManager, scorePanel, studentPanel, statisticsPanel);
         
         // 添加面板到主面板
+        mainPanel = new JPanel(new CardLayout());
+        cardLayout = (CardLayout) mainPanel.getLayout();
         mainPanel.add(studentPanel, "student");
         mainPanel.add(scorePanel, "score");
         mainPanel.add(statisticsPanel, "statistics");
@@ -134,6 +124,25 @@ public class MainFrame extends JFrame {
         
         // 启动定时更新状态栏
         startStatusUpdate();
+        
+        // 添加窗口关闭事件监听器
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                int option = JOptionPane.showConfirmDialog(
+                        MainFrame.this,
+                        "是否要退出系统？",
+                        "退出确认",
+                        JOptionPane.YES_NO_OPTION);
+                
+                if (option == JOptionPane.YES_OPTION) {
+                    // 关闭数据库连接池
+                    DbUtil.closeDataSource();
+                    System.out.println("数据库连接池已关闭");
+                    System.exit(0);
+                }
+            }
+        });
     }
     
     /**
@@ -163,6 +172,9 @@ public class MainFrame extends JFrame {
                     JOptionPane.YES_NO_OPTION);
             
             if (option == JOptionPane.YES_OPTION) {
+                // 关闭数据库连接池
+                DbUtil.closeDataSource();
+                System.out.println("数据库连接池已关闭");
                 System.exit(0);
             }
         });
@@ -172,15 +184,8 @@ public class MainFrame extends JFrame {
         buttonPanel.add(scoreBtn);
         buttonPanel.add(statisticsBtn);
         buttonPanel.add(dataBtn);
-        buttonPanel.add(new JLabel()); // 空白占位
         buttonPanel.add(exitBtn);
         
-        // 添加标题和按钮面板到侧边栏
-        JLabel titleLabel = new JLabel("功能导航", JLabel.CENTER);
-        titleLabel.setFont(new Font("微软雅黑", Font.BOLD, 16));
-        titleLabel.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
-        
-        sidebar.add(titleLabel, BorderLayout.NORTH);
         sidebar.add(buttonPanel, BorderLayout.CENTER);
         
         return sidebar;
@@ -192,6 +197,7 @@ public class MainFrame extends JFrame {
     private JButton createNavButton(String text, String panelName) {
         JButton button = new JButton(text);
         button.addActionListener(e -> cardLayout.show(mainPanel, panelName));
+        ThemeManager.applyTheme(button);
         return button;
     }
     
@@ -200,90 +206,7 @@ public class MainFrame extends JFrame {
      */
     private void createMenuBar() {
         menuBar = new JMenuBar();
-        menuBar.setBackground(ThemeManager.PRIMARY_COLOR);
-        
-        // 文件菜单
-        fileMenu = new JMenu("文件");
-        fileMenu.setForeground(Color.WHITE);
-        fileMenu.setFont(ThemeManager.NORMAL_FONT);
-        
-        JMenuItem saveItem = new JMenuItem("保存数据");
-        JMenuItem loadItem = new JMenuItem("加载数据");
-        JMenuItem backupItem = new JMenuItem("备份数据");
-        JMenuItem exitItem = new JMenuItem("退出");
-        
-        // 设置菜单项样式
-        for (JMenuItem item : new JMenuItem[]{saveItem, loadItem, backupItem, exitItem}) {
-            item.setFont(ThemeManager.NORMAL_FONT);
-        }
-        
-        saveItem.addActionListener(e -> {
-            fileManager.saveStudent(studentManager.getStudentMap());
-            fileManager.saveScore(scoreManager.getScores());
-            JOptionPane.showMessageDialog(this, "数据保存成功！");
-            updateStatus("数据已保存");
-        });
-        
-        loadItem.addActionListener(e -> {
-            Map<String, Student> loadedStudents = fileManager.loadStudents();
-            Map<String, Score> loadedScores = fileManager.loadScores();
-            
-            studentManager.getStudentMap().clear();
-            studentManager.getStudentMap().putAll(loadedStudents);
-            
-            scoreManager.getScores().clear();
-            scoreManager.getScores().putAll(loadedScores);
-            
-            JOptionPane.showMessageDialog(this, "数据加载成功！");
-            updateStatus("数据已加载");
-            
-            // 刷新各面板
-            studentPanel.refreshData();
-            scorePanel.refreshData();
-            statisticsPanel.refreshData();
-        });
-        
-        backupItem.addActionListener(e -> {
-            fileManager.saveBackup();
-            JOptionPane.showMessageDialog(this, "数据备份成功！");
-            updateStatus("数据已备份");
-        });
-        
-        exitItem.addActionListener(e -> {
-            int option = JOptionPane.showConfirmDialog(
-                    this,
-                    "是否要退出系统？",
-                    "退出确认",
-                    JOptionPane.YES_NO_OPTION);
-            
-            if (option == JOptionPane.YES_OPTION) {
-                System.exit(0);
-            }
-        });
-        
-        fileMenu.add(saveItem);
-        fileMenu.add(loadItem);
-        fileMenu.add(backupItem);
-        fileMenu.addSeparator();
-        fileMenu.add(exitItem);
-        
-        // 主题菜单
-        themeMenu = new JMenu("主题");
-        themeMenu.setForeground(Color.WHITE);
-        themeMenu.setFont(ThemeManager.NORMAL_FONT);
-        
-        JMenuItem defaultThemeItem = new JMenuItem("默认主题");
-        JMenuItem darkThemeItem = new JMenuItem("深色主题");
-        
-        defaultThemeItem.setFont(ThemeManager.NORMAL_FONT);
-        darkThemeItem.setFont(ThemeManager.NORMAL_FONT);
-        
-        defaultThemeItem.addActionListener(e -> applyDefaultTheme());
-        darkThemeItem.addActionListener(e -> applyDarkTheme());
-        
-        themeMenu.add(defaultThemeItem);
-        themeMenu.add(darkThemeItem);
-        
+
         // 帮助菜单
         helpMenu = new JMenu("帮助");
         helpMenu.setForeground(Color.WHITE);
@@ -294,14 +217,13 @@ public class MainFrame extends JFrame {
         
         aboutItem.addActionListener(e -> {
             JOptionPane.showMessageDialog(this,
-                    "学生管理系统 v2.0\n" +
+                    "学生管理系统 v1.0\n" +
                             "功能增强版\n" +
                             "Copyright © 2025\n" +
                             "新增功能：\n" +
                             "- 学生信息搜索与导出\n" +
                             "- 成绩管理搜索与导出\n" +
                             "- 数据可视化图表\n" +
-                            "- 主题切换功能\n" +
                             "- 状态栏实时信息",
                     "关于",
                     JOptionPane.INFORMATION_MESSAGE);
@@ -310,30 +232,12 @@ public class MainFrame extends JFrame {
         helpMenu.add(aboutItem);
         
         // 添加菜单到菜单栏
-        menuBar.add(fileMenu);
-        menuBar.add(themeMenu);
         menuBar.add(helpMenu);
         
         // 设置菜单栏
         setJMenuBar(menuBar);
     }
-    
-    /**
-     * 应用默认主题
-     */
-    private void applyDefaultTheme() {
-        // 这里可以实现主题切换逻辑
-        JOptionPane.showMessageDialog(this, "默认主题已应用！");
-    }
-    
-    /**
-     * 应用深色主题
-     */
-    private void applyDarkTheme() {
-        // 这里可以实现深色主题逻辑
-        JOptionPane.showMessageDialog(this, "深色主题已应用！");
-    }
-    
+
     /**
      * 创建状态栏
      */
@@ -369,7 +273,7 @@ public class MainFrame extends JFrame {
      * 启动状态栏定时更新
      */
     private void startStatusUpdate() {
-        Timer timer = new Timer(1000, e -> {
+        javax.swing.Timer timer = new javax.swing.Timer(1000, e -> {
             // 更新学生和成绩数量信息
             int studentCount = studentManager.getStudentMap().size();
             int scoreCount = scoreManager.getScores().size();

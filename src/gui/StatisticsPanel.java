@@ -9,6 +9,7 @@ import service.StudentManager;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.BasicStroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,7 @@ public class StatisticsPanel extends JPanel {
     private JPanel distributionPanel;
     private JTabbedPane tabbedPane;
     private JPanel chartPanel; // 新增图表面板
+    private JButton refreshButton;
     
     /**
      * 构造函数
@@ -43,6 +45,13 @@ public class StatisticsPanel extends JPanel {
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        // 顶部刷新按钮
+        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        refreshButton = new JButton("刷新数据");
+        refreshButton.addActionListener(e -> refreshData());
+        topBar.add(refreshButton);
+        add(topBar, BorderLayout.NORTH);
         
         // 创建选项卡面板
         tabbedPane = new JTabbedPane();
@@ -106,6 +115,7 @@ public class StatisticsPanel extends JPanel {
         rankingTable = new JTable(rankingTableModel);
         rankingTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         rankingTable.getTableHeader().setReorderingAllowed(false);
+        ThemeManager.styleTableHeader(rankingTable);
         
         // 添加表格到面板
         panel.add(new JScrollPane(rankingTable), BorderLayout.CENTER);
@@ -156,86 +166,109 @@ public class StatisticsPanel extends JPanel {
      */
     private void drawChart(Graphics g) {
         if (scoreManager.getScores().isEmpty()) {
+            // 显示"暂无数据"消息
+            g.setColor(Color.GRAY);
+            g.setFont(new Font("微软雅黑", Font.PLAIN, 16));
+            FontMetrics fm = g.getFontMetrics();
+            String msg = "暂无数据";
+            int msgWidth = fm.stringWidth(msg);
+            int x = (getWidth() - msgWidth) / 2;
+            int y = getHeight() / 2;
+            g.drawString(msg, x, y);
             return;
         }
-        
-        // 创建成绩分析对象
+
+        Graphics2D g2d = (Graphics2D) g;
         ScoreAnalysis scoreAnalysis = new ScoreAnalysis(scoreManager.getScores());
-        
-        // 获取各科目成绩分布
-        Map<String, Integer> chineseDist = scoreAnalysis.getScoreDistribution("chinese");
-        Map<String, Integer> mathDist = scoreAnalysis.getScoreDistribution("math");
-        Map<String, Integer> englishDist = scoreAnalysis.getScoreDistribution("english");
-        
-        // 设置图表参数
-        int width = 600;
-        int height = 400;
-        int barWidth = 50;
-        int barSpacing = 20;
-        int startX = 50;
-        int startY = 350;
-        int maxValue = Math.max(1, getMaxValue(chineseDist, mathDist, englishDist));
-        
-        // 绘制坐标轴
-        g.setColor(Color.BLACK);
-        g.drawLine(startX, startY, startX, 50); // Y轴
-        g.drawLine(startX, startY, startX + 400, startY); // X轴
-        
-        // 绘制标题
-        g.setFont(new Font("微软雅黑", Font.BOLD, 16));
-        g.drawString("各科目成绩分布图", startX + 100, 30);
-        
-        // 绘制图例
-        g.setColor(Color.RED);
-        g.fillRect(startX + 350, 60, 15, 15);
-        g.setColor(Color.BLACK);
-        g.drawString("语文", startX + 370, 72);
-        
-        g.setColor(Color.BLUE);
-        g.fillRect(startX + 350, 80, 15, 15);
-        g.setColor(Color.BLACK);
-        g.drawString("数学", startX + 370, 92);
-        
-        g.setColor(Color.GREEN);
-        g.fillRect(startX + 350, 100, 15, 15);
-        g.setColor(Color.BLACK);
-        g.drawString("英语", startX + 370, 112);
-        
-        // 绘制柱状图
-        String[] levels = {"优秀", "良好", "中等", "及格", "不及格"};
-        Color[] colors = {Color.RED, Color.BLUE, Color.GREEN};
-        
-        for (int i = 0; i < levels.length; i++) {
-            int x = startX + i * (barWidth * 3 + barSpacing) + barSpacing;
-            
-            // 语文成绩
-            int chineseHeight = (int) (chineseDist.getOrDefault(levels[i], 0) * 200.0 / maxValue);
-            g.setColor(Color.RED);
-            g.fillRect(x, startY - chineseHeight, barWidth, chineseHeight);
-            g.setColor(Color.BLACK);
-            g.drawRect(x, startY - chineseHeight, barWidth, chineseHeight);
-            g.drawString(String.valueOf(chineseDist.getOrDefault(levels[i], 0)), x + barWidth/2 - 5, startY - chineseHeight - 5);
-            
-            // 数学成绩
-            int mathHeight = (int) (mathDist.getOrDefault(levels[i], 0) * 200.0 / maxValue);
-            g.setColor(Color.BLUE);
-            g.fillRect(x + barWidth, startY - mathHeight, barWidth, mathHeight);
-            g.setColor(Color.BLACK);
-            g.drawRect(x + barWidth, startY - mathHeight, barWidth, mathHeight);
-            g.drawString(String.valueOf(mathDist.getOrDefault(levels[i], 0)), x + barWidth + barWidth/2 - 5, startY - mathHeight - 5);
-            
-            // 英语成绩
-            int englishHeight = (int) (englishDist.getOrDefault(levels[i], 0) * 200.0 / maxValue);
-            g.setColor(Color.GREEN);
-            g.fillRect(x + barWidth * 2, startY - englishHeight, barWidth, englishHeight);
-            g.setColor(Color.BLACK);
-            g.drawRect(x + barWidth * 2, startY - englishHeight, barWidth, englishHeight);
-            g.drawString(String.valueOf(englishDist.getOrDefault(levels[i], 0)), x + barWidth * 2 + barWidth/2 - 5, startY - englishHeight - 5);
-            
-            // 绘制标签
-            g.setColor(Color.BLACK);
-            g.drawString(levels[i], x + barWidth, startY + 20);
+
+        double chineseAvg = scoreAnalysis.averageChinese();
+        double mathAvg = scoreAnalysis.averageMath();
+        double englishAvg = scoreAnalysis.averageEnglish();
+        double overall = scoreAnalysis.averageOverall();
+
+        double maxValue = Math.max(100, Math.max(chineseAvg, Math.max(mathAvg, englishAvg)) + 5);
+
+        int startX = 80;
+        int startY = getHeight() - 80;
+        int chartWidth = getWidth() - 140;
+        int chartHeight = getHeight() - 140;
+        int barWidth = Math.max(40, chartWidth / 6);
+        int barGap = barWidth / 2;
+
+        // 坐标轴
+        g2d.setColor(Color.DARK_GRAY);
+        g2d.setStroke(new BasicStroke(2));
+        g2d.drawLine(startX, startY, startX, startY - chartHeight);
+        g2d.drawLine(startX, startY, startX + chartWidth, startY);
+
+        // Y轴刻度
+        g2d.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        int ticks = 5;
+        for (int i = 0; i <= ticks; i++) {
+            double val = maxValue / ticks * i;
+            int y = startY - (int) (val / maxValue * chartHeight);
+            g2d.setColor(Color.LIGHT_GRAY);
+            g2d.drawLine(startX, y, startX + chartWidth, y);
+            g2d.setColor(Color.DARK_GRAY);
+            g2d.drawString(String.format("%.0f", val), startX - 50, y + 4);
         }
+
+        // 标题
+        g2d.setFont(new Font("微软雅黑", Font.BOLD, 16));
+        String title = "各科平均分对比";
+        int titleWidth = g2d.getFontMetrics().stringWidth(title);
+        g2d.drawString(title, (getWidth() - titleWidth) / 2, 30);
+
+        // 绘制平均分柱
+        double[] values = {chineseAvg, mathAvg, englishAvg};
+        Color[] colors = {new Color(220, 20, 60), new Color(30, 144, 255), new Color(46, 139, 87)};
+        String[] labels = {"语文", "数学", "英语"};
+
+        int x = startX + barGap;
+        g2d.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+        for (int i = 0; i < values.length; i++) {
+            int barHeight = (int) (values[i] / maxValue * chartHeight);
+            g2d.setColor(colors[i]);
+            g2d.fillRoundRect(x, startY - barHeight, barWidth, barHeight, 8, 8);
+            g2d.setColor(Color.DARK_GRAY);
+            g2d.drawRoundRect(x, startY - barHeight, barWidth, barHeight, 8, 8);
+
+            // 数值标签
+            String valText = String.format("%.1f", values[i]);
+            int textW = g2d.getFontMetrics().stringWidth(valText);
+            g2d.drawString(valText, x + (barWidth - textW) / 2, startY - barHeight - 8);
+
+            // X轴标签
+            int labelW = g2d.getFontMetrics().stringWidth(labels[i]);
+            g2d.drawString(labels[i], x + (barWidth - labelW) / 2, startY + 20);
+
+            x += barWidth + barGap;
+        }
+
+        // 整体平均虚线
+        int overallY = startY - (int) (overall / maxValue * chartHeight);
+        g2d.setColor(new Color(255, 140, 0));
+        float[] dash = {6f, 6f};
+        g2d.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, dash, 0f));
+        g2d.drawLine(startX, overallY, startX + chartWidth, overallY);
+        g2d.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        g2d.drawString(String.format("总体均分 %.1f", overall), startX + chartWidth - 110, overallY - 6);
+
+        // 图例
+        int legendX = startX + chartWidth - 100;
+        int legendY = startY - chartHeight - 10;
+        g2d.setStroke(new BasicStroke(1));
+        for (int i = 0; i < labels.length; i++) {
+            g2d.setColor(colors[i]);
+            g2d.fillRect(legendX, legendY + i * 20, 14, 14);
+            g2d.setColor(Color.DARK_GRAY);
+            g2d.drawRect(legendX, legendY + i * 20, 14, 14);
+            g2d.drawString(labels[i], legendX + 20, legendY + 12 + i * 20);
+        }
+        g2d.setColor(new Color(255, 140, 0));
+        g2d.drawLine(legendX, legendY + labels.length * 20 + 4, legendX + 14, legendY + labels.length * 20 + 4);
+        g2d.setColor(Color.DARK_GRAY);
+        g2d.drawString("总体均分线", legendX + 20, legendY + labels.length * 20 + 8);
     }
     
     /**
@@ -286,6 +319,8 @@ public class StatisticsPanel extends JPanel {
         double englishAvg = scoreAnalysis.averageEnglish();
         double totalAvg = scoreAnalysis.averageTotal();
         double overallAvg = scoreAnalysis.averageOverall();
+        int studentCount = studentManager.getStudentMap().size();
+        int scoreCount = scoreManager.getScores().size();
         
         // 创建标签
         JLabel titleLabel = new JLabel("班级平均成绩统计", JLabel.CENTER);
@@ -327,7 +362,12 @@ public class StatisticsPanel extends JPanel {
         topEnglishLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         // 添加组件到面板
+        JLabel metaLabel = new JLabel(String.format("学生人数: %d    成绩记录: %d", studentCount, scoreCount));
+        metaLabel.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+        metaLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         averagePanel.add(Box.createVerticalGlue());
+        averagePanel.add(metaLabel);
         averagePanel.add(titleLabel);
         averagePanel.add(Box.createVerticalStrut(20));
         averagePanel.add(chineseLabel);
@@ -340,7 +380,6 @@ public class StatisticsPanel extends JPanel {
         averagePanel.add(Box.createVerticalStrut(20));
         averagePanel.add(overallLabel);
         averagePanel.add(Box.createVerticalStrut(20));
-        averagePanel.add(new JLabel("各科目最高分:", JLabel.CENTER));
         averagePanel.add(topChineseLabel);
         averagePanel.add(Box.createVerticalStrut(5));
         averagePanel.add(topMathLabel);
@@ -456,13 +495,5 @@ public class StatisticsPanel extends JPanel {
         return panel;
     }
     
-    /**
-     * 更新图表面板
-     */
-    private void updateChartPanel(ScoreAnalysis scoreAnalysis) {
-        // 清空面板
-        chartPanel.removeAll();
-        
-        // 将在refreshData中填充内容
-    }
+
 }
