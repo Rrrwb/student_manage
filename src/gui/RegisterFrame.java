@@ -148,13 +148,14 @@ public class RegisterFrame extends JFrame {
         mainPanel.add(titlePanel, BorderLayout.NORTH);
         mainPanel.add(inputPanel, BorderLayout.CENTER);
         mainPanel.add(buttonPanel, BorderLayout.SOUTH);
-        
+
+        // 添加主面板到窗口
         add(mainPanel);
-        
-        // 设置注册按钮为默认按钮
-        getRootPane().setDefaultButton(registerButton);
     }
-    
+
+    /**
+     * 执行注册操作
+     */
     private void performRegister() {
         String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
@@ -166,7 +167,8 @@ public class RegisterFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "请填写所有字段！", "注册失败", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
+
+        // 密码一致性
         if (!password.equals(confirmPassword)) {
             JOptionPane.showMessageDialog(this, "两次输入的密码不一致！", "注册失败", JOptionPane.ERROR_MESSAGE);
             passwordField.setText("");
@@ -174,7 +176,8 @@ public class RegisterFrame extends JFrame {
             passwordField.requestFocus();
             return;
         }
-        
+
+        // 密码长度
         if (password.length() < 6) {
             JOptionPane.showMessageDialog(this, "密码长度至少为6位！", "注册失败", JOptionPane.ERROR_MESSAGE);
             passwordField.setText("");
@@ -191,7 +194,10 @@ public class RegisterFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "用户名已存在或注册失败！", "注册失败", JOptionPane.ERROR_MESSAGE);
         }
     }
-    
+
+    /**
+     * 打开登录界面
+     */
     private void openLoginFrame() {
         SwingUtilities.invokeLater(() -> {
             LoginFrame loginFrame = new LoginFrame();
@@ -199,7 +205,11 @@ public class RegisterFrame extends JFrame {
         });
         dispose();
     }
-    
+
+    /**
+     * 主函数
+     * @param args
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             try {
@@ -207,7 +217,6 @@ public class RegisterFrame extends JFrame {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-            
             new RegisterFrame().setVisible(true);
         });
     }

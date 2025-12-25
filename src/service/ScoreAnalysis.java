@@ -72,44 +72,11 @@ public class ScoreAnalysis {
         }
         double sum = 0;
         for(Score score : scoreMap.values()){
-            sum+= score.getAverageScore();
+            sum+= score.getTotalScore()/3;
         }
         return sum/scoreMap.size();
     }
 
-    /*
-     * 获取排名列表
-     */
-    public List<Map<String, Object>> getRankingList(StudentManager studentManager) {
-        List<Map<String, Object>> rankingList = new ArrayList<>();
-        
-        if (scoreMap.isEmpty()) {
-            return rankingList;
-        }
-        
-        List<Score> scoreList = new ArrayList<>(scoreMap.values());
-        scoreList.sort((s1, s2) -> Double.compare(s2.getTotalScore(), s1.getTotalScore()));
-
-        int rank = 1;
-        for (Score score : scoreList) {
-            Map<String, Object> rankingItem = new HashMap<>();
-            Student student = studentManager.getStudentById(score.getStudentId());
-            
-            rankingItem.put("rank", rank++);
-            rankingItem.put("studentId", score.getStudentId());
-            rankingItem.put("studentName", student != null ? student.getName() : "未知");
-            rankingItem.put("chinese", score.getChinese());
-            rankingItem.put("math", score.getMath());
-            rankingItem.put("english", score.getEnglish());
-            rankingItem.put("totalScore", score.getTotalScore());
-            rankingItem.put("averageScore", score.getAverageScore());
-            rankingItem.put("gradeLevel", score.getGradeLevel());
-            
-            rankingList.add(rankingItem);
-        }
-        
-        return rankingList;
-    }
 
     /**
      * 获取指定科目的成绩分布
@@ -143,7 +110,7 @@ public class ScoreAnalysis {
                     subjectScore = score.getEnglish();
                     break;
                 default:
-                    subjectScore = score.getTotalScore() / 3; // 默认使用平均分
+                    subjectScore = score.getTotalScore() / 3;
             }
             
             // 根据分数确定等级

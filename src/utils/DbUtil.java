@@ -50,7 +50,6 @@ public class DbUtil {
             try {
                 dataSource.close();
             } catch (Exception e) {
-                // 在关闭过程中忽略日志相关的异常
                 System.err.println("关闭数据库连接池时发生异常: " + e.getMessage());
             }
         }

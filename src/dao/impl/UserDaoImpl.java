@@ -9,7 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class UserDaoImpl implements UserDao {
-    
+
+    /**
+     * 添加用户
+     */
     @Override
     public boolean addUser(User user) {
         String sql = "INSERT INTO users (username, password, role) VALUES (?, ?, ?)";
@@ -27,7 +30,10 @@ public class UserDaoImpl implements UserDao {
             return false;
         }
     }
-    
+
+    /**
+     * 根据用户名获取用户信息
+     */
     @Override
     public User getUserByUsername(String username) {
         String sql = "SELECT * FROM users WHERE username = ?";
@@ -49,7 +55,10 @@ public class UserDaoImpl implements UserDao {
         }
         return null;
     }
-    
+
+    /**
+     * 更新用户信息
+     */
     @Override
     public boolean updateUser(User user) {
         String sql = "UPDATE users SET password = ?, role = ? WHERE username = ?";
@@ -67,7 +76,10 @@ public class UserDaoImpl implements UserDao {
             return false;
         }
     }
-    
+
+    /**
+     * 删除用户
+     */
     @Override
     public boolean deleteUser(String username) {
         String sql = "DELETE FROM users WHERE username = ?";
@@ -83,7 +95,10 @@ public class UserDaoImpl implements UserDao {
             return false;
         }
     }
-    
+
+    /**
+     * 获取所有用户
+     */
     @Override
     public List<User> getAllUsers() {
         List<User> users = new ArrayList<>();
@@ -104,7 +119,10 @@ public class UserDaoImpl implements UserDao {
         }
         return users;
     }
-    
+
+    /**
+     * 验证用户凭据
+     */
     @Override
     public boolean validateUser(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ? AND password = ?";

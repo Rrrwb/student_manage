@@ -7,9 +7,7 @@ import org.apache.commons.dbutils.handlers.BeanListHandler;
 import utils.DbUtil;
 
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class ScoreDaoImpl implements ScoreDao {

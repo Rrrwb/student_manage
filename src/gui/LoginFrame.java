@@ -4,22 +4,22 @@ import service.UserManager;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
+import java.awt.event.*;
+
 import main.MainSystem;
 
 public class LoginFrame extends JFrame {
     private JTextField usernameField;
     private JPasswordField passwordField;
-    private UserManager userManager;
+    private final UserManager userManager=new UserManager();
     
     public LoginFrame() {
-        this.userManager = new UserManager();
         initializeComponents();
     }
-    
+
+    /**
+     * 创建并显示登录窗口
+     */
     private void initializeComponents() {
         setTitle("用户登录");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -27,9 +27,9 @@ public class LoginFrame extends JFrame {
         setLocationRelativeTo(null);
         
         // 添加窗口关闭事件监听器
-        addWindowListener(new java.awt.event.WindowAdapter() {
+        addWindowListener(new WindowAdapter() {
             @Override
-            public void windowClosing(java.awt.event.WindowEvent e) {
+            public void windowClosing(WindowEvent e) {
                 int option = JOptionPane.showConfirmDialog(
                         LoginFrame.this,
                         "是否要退出系统？",
@@ -112,20 +112,10 @@ public class LoginFrame extends JFrame {
         JPanel buttonPanel = new JPanel(new FlowLayout());
         
         JButton loginButton = new JButton("登录");
-        loginButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                performLogin();
-            }
-        });
+        loginButton.addActionListener(e -> performLogin());
         
         JButton registerButton = new JButton("注册");
-        registerButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                openRegisterFrame();
-            }
-        });
+        registerButton.addActionListener(e -> openRegisterFrame());
         
         buttonPanel.add(loginButton);
         buttonPanel.add(registerButton);
@@ -134,13 +124,14 @@ public class LoginFrame extends JFrame {
         mainPanel.add(titlePanel, BorderLayout.NORTH);
         mainPanel.add(inputPanel, BorderLayout.CENTER);
         mainPanel.add(buttonPanel, BorderLayout.SOUTH);
-        
+
+        // 添加主面板到窗口
         add(mainPanel);
-        
-        // 设置登录按钮为默认按钮
-        getRootPane().setDefaultButton(loginButton);
     }
-    
+
+    /**
+     * 登录处理
+     */
     private void performLogin() {
         String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
@@ -166,7 +157,10 @@ public class LoginFrame extends JFrame {
             usernameField.requestFocus();
         }
     }
-    
+
+    /**
+     * 打开注册窗口
+     */
     private void openRegisterFrame() {
         SwingUtilities.invokeLater(() -> {
             RegisterFrame registerFrame = new RegisterFrame();
@@ -174,16 +168,5 @@ public class LoginFrame extends JFrame {
         });
         dispose();
     }
-    
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            
-            new LoginFrame().setVisible(true);
-        });
-    }
+
 }

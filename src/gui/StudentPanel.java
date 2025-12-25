@@ -1,6 +1,7 @@
 package gui;
 
 import entity.Student;
+import lombok.Setter;
 import service.ExcelManager;
 import service.StudentManager;
 
@@ -14,10 +15,11 @@ import java.time.format.DateTimeParseException;
 /**
  * 学生信息管理面板
  */
+@Setter
 public class StudentPanel extends JPanel {
     private final StudentManager studentManager;
     private final ExcelManager excelManager;
-    private ScorePanel scorePanel; // 添加对ScorePanel的引用
+    private ScorePanel scorePanel;
     
     // UI组件
     private JTable studentTable;
@@ -26,16 +28,7 @@ public class StudentPanel extends JPanel {
     private JButton addButton, updateButton, deleteButton, clearButton;
     private JTextField searchField;
     private JButton searchButton, exportButton, importButton;
-    
-    /**
-     * 构造函数
-     */
-    public StudentPanel(StudentManager studentManager, ExcelManager excelManager) {
-        this.studentManager = studentManager;
-        this.excelManager = excelManager;
-        initUI();
-    }
-    
+
     /**
      * 带ScorePanel引用的构造函数，用于更新成绩面板中的下拉框
      */
@@ -45,14 +38,9 @@ public class StudentPanel extends JPanel {
         this.excelManager = excelManager;
         initUI();
     }
-    
-    /**
-     * 设置ScorePanel引用，用于跨面板刷新
-     */
-    public void setScorePanel(ScorePanel scorePanel) {
-        this.scorePanel = scorePanel;
-    }
-    
+
+
+
     /**
      * 初始化UI
      */

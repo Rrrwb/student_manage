@@ -41,17 +41,7 @@ public class ScorePanel extends JPanel {
         this.studentPanel = studentPanel;
         initUI();
     }
-    
-    /**
-     * 无StudentPanel引用的构造函数，保持向后兼容
-     */
-    public ScorePanel(ScoreManager scoreManager, StudentManager studentManager, ExcelManager excelManager) {
-        this.scoreManager = scoreManager;
-        this.studentManager = studentManager;
-        this.excelManager = excelManager;
-        this.studentPanel = null;
-        initUI();
-    }
+
     
     /**
      * 初始化UI

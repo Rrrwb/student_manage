@@ -35,9 +35,7 @@ public class MainFrame extends JFrame {
     private JMenu helpMenu;
     private JLabel statusLabel; // 状态栏标签
     
-    /**
-     * 构造函数
-     */
+
     public MainFrame(ScoreManager scoreManager, StudentManager studentManager, ExcelManager excelManager) {
         this.scoreManager = scoreManager;
         this.studentManager = studentManager;
@@ -250,7 +248,7 @@ public class MainFrame extends JFrame {
         statusLabel.setForeground(Color.WHITE);
         statusLabel.setFont(ThemeManager.SMALL_FONT);
         
-        JLabel versionLabel = new JLabel("版本 2.0");
+        JLabel versionLabel = new JLabel("版本 1.0");
         versionLabel.setForeground(Color.WHITE);
         versionLabel.setFont(ThemeManager.SMALL_FONT);
         
