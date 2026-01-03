@@ -3,7 +3,7 @@ package gui;
 import service.ExcelManager;
 import service.ScoreManager;
 import service.StudentManager;
-import utils.DbUtil;
+import utils.DataSourceUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -135,7 +135,7 @@ public class MainFrame extends JFrame {
                 
                 if (option == JOptionPane.YES_OPTION) {
                     // 关闭数据库连接池
-                    DbUtil.closeDataSource();
+                    DataSourceUtil.closeDataSource();
                     System.out.println("数据库连接池已关闭");
                     System.exit(0);
                 }
@@ -171,7 +171,7 @@ public class MainFrame extends JFrame {
             
             if (option == JOptionPane.YES_OPTION) {
                 // 关闭数据库连接池
-                DbUtil.closeDataSource();
+                DataSourceUtil.closeDataSource();
                 System.out.println("数据库连接池已关闭");
                 System.exit(0);
             }

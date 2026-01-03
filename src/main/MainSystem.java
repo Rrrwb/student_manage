@@ -5,7 +5,6 @@ import gui.MainFrame;
 import service.ExcelManager;
 import service.ScoreManager;
 import service.StudentManager;
-import utils.DbUtil;
 
 import javax.swing.*;
 

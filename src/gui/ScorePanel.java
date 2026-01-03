@@ -119,7 +119,6 @@ public class ScorePanel extends JPanel {
         scoreTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         scoreTable.getTableHeader().setReorderingAllowed(false);
         
-        // 显式设置表头样式，始终清晰可见
         ThemeManager.styleTableHeader(scoreTable);
         
         // 添加表格选择监听器

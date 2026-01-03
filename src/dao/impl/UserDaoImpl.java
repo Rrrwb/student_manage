@@ -2,13 +2,20 @@ package dao.impl;
 
 import dao.UserDao;
 import entity.User;
-import utils.DbUtil;
+import org.apache.commons.dbutils.QueryRunner;
+import org.apache.commons.dbutils.handlers.BeanHandler;
+import utils.DataSourceUtil;
 
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.SQLException;
 
+/**
+ * 用户数据访问对象实现类
+ * 使用 DbUtils 进行数据库操作
+ */
 public class UserDaoImpl implements UserDao {
+    // 使用DbUtils的QueryRunner进行数据库操作
+    private final QueryRunner runner = new QueryRunner();
 
     /**
      * 添加用户
@@ -16,18 +23,14 @@ public class UserDaoImpl implements UserDao {
     @Override
     public boolean addUser(User user) {
         String sql = "INSERT INTO users (username, password, role) VALUES (?, ?, ?)";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, user.getUsername());
-            pstmt.setString(2, user.getPassword()); // 在实际应用中应该加密密码
-            pstmt.setString(3, user.getRole());
-            
-            int rowsAffected = pstmt.executeUpdate();
+        try (Connection conn = DataSourceUtil.getConnection()) {
+            int rowsAffected = runner.update(conn, sql,
+                    user.getUsername(),
+                    user.getPassword(), // 在实际应用中应该加密密码
+                    user.getRole());
             return rowsAffected > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new RuntimeException("添加用户失败", e);
         }
     }
 
@@ -37,87 +40,11 @@ public class UserDaoImpl implements UserDao {
     @Override
     public User getUserByUsername(String username) {
         String sql = "SELECT * FROM users WHERE username = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
-            
-            if (rs.next()) {
-                User user = new User();
-                user.setUsername(rs.getString("username"));
-                user.setPassword(rs.getString("password"));
-                user.setRole(rs.getString("role"));
-                return user;
-            }
+        try (Connection conn = DataSourceUtil.getConnection()) {
+            return runner.query(conn, sql, new BeanHandler<>(User.class), username);
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new RuntimeException("查询用户失败", e);
         }
-        return null;
-    }
-
-    /**
-     * 更新用户信息
-     */
-    @Override
-    public boolean updateUser(User user) {
-        String sql = "UPDATE users SET password = ?, role = ? WHERE username = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, user.getPassword());
-            pstmt.setString(2, user.getRole());
-            pstmt.setString(3, user.getUsername());
-            
-            int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    /**
-     * 删除用户
-     */
-    @Override
-    public boolean deleteUser(String username) {
-        String sql = "DELETE FROM users WHERE username = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, username);
-            
-            int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    /**
-     * 获取所有用户
-     */
-    @Override
-    public List<User> getAllUsers() {
-        List<User> users = new ArrayList<>();
-        String sql = "SELECT * FROM users";
-        try (Connection conn = DbUtil.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                User user = new User();
-                user.setUsername(rs.getString("username"));
-                user.setPassword(rs.getString("password"));
-                user.setRole(rs.getString("role"));
-                users.add(user);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return users;
     }
 
     /**
@@ -126,17 +53,11 @@ public class UserDaoImpl implements UserDao {
     @Override
     public boolean validateUser(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, username);
-            pstmt.setString(2, password);
-            
-            ResultSet rs = pstmt.executeQuery();
-            return rs.next();
+        try (Connection conn = DataSourceUtil.getConnection()) {
+            User user = runner.query(conn, sql, new BeanHandler<>(User.class), username, password);
+            return user != null;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new RuntimeException("验证用户失败", e);
         }
     }
 }

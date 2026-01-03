@@ -13,7 +13,6 @@ public class ThemeManager {
     
     // 颜色方案
     public static final Color PRIMARY_COLOR = new Color(70, 130, 180); // 钢蓝色
-    public static final Color SECONDARY_COLOR = new Color(240, 248, 255); // 爱丽丝蓝
     public static final Color ACCENT_COLOR = new Color(30, 144, 255); // 道奇蓝
     public static final Color TEXT_COLOR = new Color(33, 33, 33); // 深灰色
     public static final Color BACKGROUND_COLOR = new Color(245, 245, 245); // 淡灰色
@@ -22,23 +21,11 @@ public class ThemeManager {
     public static final Color DANGER_COLOR = new Color(231, 76, 60); // 红色
     
     // 字体
-    public static final Font TITLE_FONT = new Font("微软雅黑", Font.BOLD, 18);
     public static final Font SUBTITLE_FONT = new Font("微软雅黑", Font.BOLD, 16);
     public static final Font NORMAL_FONT = new Font("微软雅黑", Font.PLAIN, 14);
     public static final Font SMALL_FONT = new Font("微软雅黑", Font.PLAIN, 12);
     public static final Font BOLD_FONT = new Font("微软雅黑", Font.BOLD, 14);
-    
-    // 边框
-    public static Border createTitleBorder(String title) {
-        return BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
-                title,
-                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-                javax.swing.border.TitledBorder.DEFAULT_POSITION,
-                SUBTITLE_FONT,
-                PRIMARY_COLOR
-        );
-    }
+
     
     /**
      * 创建美化按钮
@@ -67,20 +54,7 @@ public class ThemeManager {
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return button;
     }
-    
-    /**
-     * 创建警告按钮
-     */
-    public static JButton createWarningButton(String text) {
-        JButton button = new JButton(text);
-        button.setBackground(WARNING_COLOR);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setFont(BOLD_FONT);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        return button;
-    }
+
     
     /**
      * 创建危险按钮
@@ -154,7 +128,7 @@ public class ThemeManager {
     }
     
     /**
-     * 统一设置表头样式，避免需要鼠标悬停才明显
+     * 统一设置表头样式
      */
     public static void styleTableHeader(JTable table) {
         JTableHeader header = table.getTableHeader();

@@ -15,7 +15,6 @@ public class StudentManager {
     private final StudentDao studentDao = new StudentDaoImpl();
 
     public Map<String, Student> getStudentMap() {
-        // 按查询结果构建最新数据的有序 Map，兼容原调用方
         Map<String, Student> map = new LinkedHashMap<>();
         for (Student s : studentDao.findAll()) {
             map.put(s.getStudentID(), s);

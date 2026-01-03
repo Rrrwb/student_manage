@@ -32,9 +32,5 @@ public interface StudentDao {
      * @param studentId 学号
      */
     void delete(String studentId);
-    /**
-     * 删除所有学生
-     */
-    void deleteAll();
 }
 

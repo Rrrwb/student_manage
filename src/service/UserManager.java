@@ -30,31 +30,5 @@ public class UserManager {
     public boolean authenticateUser(String username, String password) {
         return userDao.validateUser(username, password);
     }
-    
-    /**
-     * 根据用户名获取用户信息
-     */
-    public User getUserByUsername(String username) {
-        return userDao.getUserByUsername(username);
-    }
-    
-    /**
-     * 更新用户信息
-     */
-    public boolean updateUser(String username, String newPassword, String newRole) {
-        User user = userDao.getUserByUsername(username);
-        if (user != null) {
-            user.setPassword(newPassword);
-            user.setRole(newRole);
-            return userDao.updateUser(user);
-        }
-        return false;
-    }
-    
-    /**
-     * 删除用户
-     */
-    public boolean deleteUser(String username) {
-        return userDao.deleteUser(username);
-    }
+
 }

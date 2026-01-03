@@ -12,18 +12,34 @@ import java.util.Properties;
 /**
  * 基于 Druid 连接池的数据库工具类
  */
-public class DbUtil {
+public class DataSourceUtil {
     private static DruidDataSource dataSource;
 
     static {
-        try (InputStream in = DbUtil.class.getClassLoader().getResourceAsStream("db.properties")) {
+        try (InputStream in = DataSourceUtil.class.getClassLoader().getResourceAsStream("db.properties")) {
             if (in == null) {
                 throw new IllegalStateException("未找到 db.properties 配置文件");
             }
             Properties props = new Properties();
             props.load(in);
             
+            // 验证必需的配置属性是否存在（同时让 IDEA 识别这些属性的使用）
+            String[] requiredProps = {
+                "druid.driverClassName",
+                "druid.url",
+                "druid.username",
+                "druid.password",
+                "druid.initialSize",
+                "druid.maxActive"
+            };
+            for (String key : requiredProps) {
+                if (props.getProperty(key) == null) {
+                    throw new IllegalStateException("缺少必需的配置属性: " + key);
+                }
+            }
+            
             // 使用 Druid 连接池工厂创建数据源
+            // Druid 会通过反射读取 Properties 中的所有 druid.* 属性
             dataSource = (DruidDataSource) DruidDataSourceFactory.createDataSource(props);
         } catch (Exception e) {
             throw new IllegalStateException("初始化数据库连接池失败", e);

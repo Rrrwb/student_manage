@@ -3,13 +3,11 @@ package dao.impl;
 import dao.StudentDao;
 import entity.Student;
 import org.apache.commons.dbutils.QueryRunner;
-import utils.DbUtil;
+import utils.DataSourceUtil;
 
 import java.sql.Connection;
 import java.sql.Date;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +26,7 @@ public class StudentDaoImpl implements StudentDao {
     @Override
     public List<Student> findAll() {
         String sql = "SELECT student_id AS studentID, name, age, major, enroll_date AS enrollDate FROM students";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             return runner.query(conn, sql, rs -> {
                 List<Student> students = new ArrayList<>();
                 while (rs.next()) {
@@ -60,7 +58,7 @@ public class StudentDaoImpl implements StudentDao {
     @Override
     public Student findById(String studentId) {
         String sql = "SELECT student_id AS studentID, name, age, major, enroll_date AS enrollDate FROM students WHERE student_id = ?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             return runner.query(conn, sql, rs -> {
                 if (rs.next()) {
                     Student student = new Student();
@@ -90,7 +88,7 @@ public class StudentDaoImpl implements StudentDao {
     @Override
     public void insert(Student student) {
         String sql = "INSERT INTO students (student_id, name, age, major, enroll_date) VALUES (?,?,?,?,?)";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql,
                     student.getStudentID(),
                     student.getName(),
@@ -109,7 +107,7 @@ public class StudentDaoImpl implements StudentDao {
     @Override
     public void update(Student student) {
         String sql = "UPDATE students SET name=?, age=?, major=?, enroll_date=? WHERE student_id=?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql,
                     student.getName(),
                     student.getAge(),
@@ -128,23 +126,11 @@ public class StudentDaoImpl implements StudentDao {
     @Override
     public void delete(String studentId) {
         String sql = "DELETE FROM students WHERE student_id=?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql, studentId);
         } catch (SQLException e) {
             throw new RuntimeException("删除学生失败", e);
         }
     }
 
-    /**
-     * 删除所有学生信息
-     */
-    @Override
-    public void deleteAll() {
-        String sql = "DELETE FROM students";
-        try (Connection conn = DbUtil.getConnection()) {
-            runner.update(conn, sql);
-        } catch (SQLException e) {
-            throw new RuntimeException("清空学生表失败", e);
-        }
-    }
 }

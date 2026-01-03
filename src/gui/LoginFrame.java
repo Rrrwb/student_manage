@@ -7,6 +7,7 @@ import java.awt.*;
 import java.awt.event.*;
 
 import main.MainSystem;
+import utils.DataSourceUtil;
 
 public class LoginFrame extends JFrame {
     private JTextField usernameField;
@@ -38,7 +39,7 @@ public class LoginFrame extends JFrame {
                 
                 if (option == JOptionPane.YES_OPTION) {
                     // 关闭数据库连接池
-                    utils.DbUtil.closeDataSource();
+                    DataSourceUtil.closeDataSource();
                     System.out.println("数据库连接池已关闭");
                     // 关闭窗口
                     dispose();

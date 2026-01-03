@@ -4,7 +4,7 @@ import dao.ScoreDao;
 import entity.Score;
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.BeanListHandler;
-import utils.DbUtil;
+import utils.DataSourceUtil;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -20,8 +20,8 @@ public class ScoreDaoImpl implements ScoreDao {
     @Override
     public List<Score> findAll() {
         String sql = "SELECT student_id as studentId, chinese, math, english FROM scores";
-        try (Connection conn = DbUtil.getConnection()) {
-            return runner.query(conn, sql, new BeanListHandler<>(Score.class));
+        try (Connection conn = DataSourceUtil.getConnection()) {
+                return runner.query(conn, sql, new BeanListHandler<>(Score.class));
         } catch (SQLException e) {
             throw new RuntimeException("查询成绩失败", e);
         }
@@ -35,7 +35,7 @@ public class ScoreDaoImpl implements ScoreDao {
     @Override
     public Score findById(String studentId) {
         String sql = "SELECT student_id as studentId, chinese, math, english FROM scores WHERE student_id = ?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             List<Score> scores = runner.query(conn, sql, new BeanListHandler<>(Score.class), studentId);
             return scores.isEmpty() ? null : scores.get(0);
         } catch (SQLException e) {
@@ -50,7 +50,7 @@ public class ScoreDaoImpl implements ScoreDao {
     @Override
     public void insert(Score score) {
         String sql = "INSERT INTO scores (student_id, chinese, math, english) VALUES (?,?,?,?)";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql,
                     score.getStudentId(),
                     score.getChinese(),
@@ -68,7 +68,7 @@ public class ScoreDaoImpl implements ScoreDao {
     @Override
     public void update(Score score) {
         String sql = "UPDATE scores SET chinese=?, math=?, english=? WHERE student_id=?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql,
                     score.getChinese(),
                     score.getMath(),
@@ -85,7 +85,7 @@ public class ScoreDaoImpl implements ScoreDao {
     @Override
     public void delete(String studentId) {
         String sql = "DELETE FROM scores WHERE student_id=?";
-        try (Connection conn = DbUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getConnection()) {
             runner.update(conn, sql, studentId);
         } catch (SQLException e) {
             throw new RuntimeException("删除成绩失败", e);
